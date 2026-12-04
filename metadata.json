@@ -1,0 +1,6 @@
+{
+  "name": "LibrePlay Index",
+  "description": "Browse 420+ free PC games by GOKULAN (@rkivln) with direct installers, Steam, and Epic links sorted by Low-End to High-End PC specs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

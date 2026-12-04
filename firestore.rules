@@ -1,0 +1,245 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidGameId(gameId) {
+      return gameId is string && gameId.size() >= 1 && gameId.size() <= 10 && gameId.matches('^[0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBookmark(data, userId, gameId) {
+      return data.keys().hasAll(['userId', 'gameId', 'title', 'genre', 'thumbnail', 'gameUrl', 'savedAt'])
+        && data.keys().hasOnly(['userId', 'gameId', 'title', 'genre', 'thumbnail', 'gameUrl', 'savedAt'])
+        && data.userId is string
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.gameId is int
+        && data.gameId >= 1
+        && string(data.gameId) == gameId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.genre is string
+        && data.genre.size() >= 1
+        && data.genre.size() <= 60
+        && data.thumbnail is string
+        && data.thumbnail.size() <= 500
+        && data.gameUrl is string
+        && data.gameUrl.size() <= 500
+        && data.savedAt is timestamp
+        && data.savedAt == request.time;
+    }
+
+    function isValidGameStats(data, gameId) {
+      return data.keys().hasAll(['gameId', 'ratingSum', 'ratingCount', 'averageRating', 'updatedAt'])
+        && data.keys().hasOnly(['gameId', 'ratingSum', 'ratingCount', 'averageRating', 'updatedAt'])
+        && data.gameId is int
+        && data.gameId >= 1
+        && string(data.gameId) == gameId
+        && data.ratingSum is int
+        && data.ratingSum >= 0
+        && data.ratingSum <= 10000000
+        && data.ratingCount is int
+        && data.ratingCount >= 0
+        && data.ratingCount <= 2000000
+        && (data.averageRating is int || data.averageRating is float)
+        && (data.ratingCount == 0
+          ? (data.ratingSum == 0 && data.averageRating == 0)
+          : (data.ratingSum >= data.ratingCount && data.ratingSum <= data.ratingCount * 5 && data.averageRating >= 1 && data.averageRating <= 5))
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidReview(data, userId, gameId) {
+      return data.keys().hasAll([
+          'userId', 'gameId', 'authorName', 'authorPhoto',
+          'rating', 'comment', 'storefront', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'gameId', 'authorName', 'authorPhoto',
+          'rating', 'comment', 'storefront', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.gameId is int
+        && data.gameId >= 1
+        && string(data.gameId) == gameId
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.authorPhoto is string
+        && data.authorPhoto.size() <= 500
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.comment is string
+        && data.comment.size() <= 600
+        && data.storefront is string
+        && data.storefront in ['direct', 'epic', 'steam', 'browser']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId);
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(userId) && isOwner(userId);
+
+      match /bookmarks/{gameId} {
+        allow get: if isValidId(userId) && isValidGameId(gameId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidGameId(gameId)
+          && isOwner(userId)
+          && isValidBookmark(incoming(), userId, gameId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isEmailVerified()
+          && isValidId(userId)
+          && isValidGameId(gameId)
+          && isOwner(userId);
+      }
+    }
+
+    match /gameStats/{gameId} {
+      allow get: if isValidGameId(gameId);
+      allow list: if resource.data.ratingCount >= 0 && resource.data.ratingSum >= 0;
+
+      // Atomic creation paired with user's first review for this game
+      allow create: if isEmailVerified()
+        && isValidGameId(gameId)
+        && isValidGameStats(incoming(), gameId)
+        && incoming().ratingCount == 1
+        && existsAfter(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid))
+        && incoming().ratingSum == getAfter(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid)).data.rating;
+
+      // Atomic update strictly matching the caller's review delta
+      allow update: if isEmailVerified()
+        && isValidGameId(gameId)
+        && isValidGameStats(incoming(), gameId)
+        && incoming().gameId == existing().gameId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['ratingSum', 'ratingCount', 'averageRating', 'updatedAt'])
+        && (
+          // Action 1: Caller created a new review
+          (
+            !exists(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid))
+            && incoming().ratingCount == existing().ratingCount + 1
+            && incoming().ratingSum == existing().ratingSum + getAfter(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid)).data.rating
+          )
+          ||
+          // Action 2: Caller updated their existing review
+          (
+            exists(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid))
+            && incoming().ratingCount == existing().ratingCount
+            && incoming().ratingSum == existing().ratingSum
+              - get(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid)).data.rating
+              + getAfter(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid)).data.rating
+          )
+          ||
+          // Action 3: Caller deleted their existing review
+          (
+            exists(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid))
+            && existing().ratingCount >= 1
+            && incoming().ratingCount == existing().ratingCount - 1
+            && incoming().ratingSum == existing().ratingSum - get(/databases/$(database)/documents/gameStats/$(gameId)/reviews/$(request.auth.uid)).data.rating
+          )
+        );
+
+      allow delete: if false;
+
+      match /reviews/{userId} {
+        allow get: if isValidGameId(gameId) && isValidId(userId);
+        allow list: if resource.data.rating >= 1 && resource.data.rating <= 5;
+
+        allow create: if isEmailVerified()
+          && isValidGameId(gameId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidReview(incoming(), userId, gameId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/gameStats/$(gameId));
+
+        allow update: if isEmailVerified()
+          && isValidGameId(gameId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidReview(incoming(), userId, gameId)
+          && incoming().userId == existing().userId
+          && incoming().gameId == existing().gameId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'authorPhoto', 'rating', 'comment', 'storefront', 'updatedAt'])
+          && existsAfter(/databases/$(database)/documents/gameStats/$(gameId));
+
+        allow delete: if isEmailVerified()
+          && isValidGameId(gameId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && existsAfter(/databases/$(database)/documents/gameStats/$(gameId));
+      }
+    }
+  }
+}
