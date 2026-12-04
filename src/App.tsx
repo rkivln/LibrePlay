@@ -20,6 +20,7 @@ import {GameCard} from './components/GameCard.tsx';
 import {GameDossierModal} from './components/GameDossierModal.tsx';
 import {TopBar, type NavSection} from './components/TopBar.tsx';
 import {TopTierCarousel} from './components/TopTierCarousel.tsx';
+import {FLAGSHIP_CURATED_GAMES} from '../server/storefrontRegistry.ts';
 import {
   subscribeAllGameStats,
   subscribeUserBookmarks,
@@ -150,19 +151,36 @@ export default function App() {
     return () => unsub();
   }, [authReady, user]);
 
-  // Fetch catalog from server proxy
+  // Fetch catalog from server proxy (with curated flagship fallback if /api/games is unavailable)
   const loadCatalog = useCallback(async () => {
     setLoadingCatalog(true);
     setCatalogError(null);
     try {
       const res = await fetch('/api/games');
-      if (!res.ok) throw new Error('Unable to reach catalog server');
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error('Unable to reach catalog server');
+      }
       const data = (await res.json()) as CatalogResponse;
+      if (!Array.isArray(data.games) || data.games.length === 0) {
+        throw new Error('Empty catalog response');
+      }
       setCatalog(data.games);
       setGenres(data.genres);
       setCatalogSource(data.source);
     } catch (err) {
-      setCatalogError(err instanceof Error ? err.message : 'Could not load catalog');
+      console.warn('Primary /api/games fetch failed, using bundled flagship catalog:', err);
+      const fallbackGames: EnrichedGame[] = FLAGSHIP_CURATED_GAMES.map(
+        ({status: _s, description: _d, minimum_system_requirements: _m, screenshots: _sc, ...summary}) =>
+          summary
+      );
+      const genreSet = new Set<string>();
+      for (const g of fallbackGames) {
+        if (g.genre) genreSet.add(g.genre);
+      }
+      setCatalog(fallbackGames);
+      setGenres(Array.from(genreSet).sort((a, b) => a.localeCompare(b)));
+      setCatalogSource('fallback');
     } finally {
       setLoadingCatalog(false);
     }

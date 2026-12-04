@@ -27,6 +27,16 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'vercel-og-url',
+        apply: 'build',
+        transformIndexHtml(html: string) {
+          if (process.env.VERCEL !== '1') return html;
+          const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+          if (!vercelHost) return html;
+          return html.replace(/__APP_URL__/g, `https://${vercelHost}`);
+        },
+      },
     ],
     resolve: {
       alias: {

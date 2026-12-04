@@ -14,6 +14,7 @@ import type {
   StoreProvider,
 } from '../types/game.ts';
 import {GameArtwork} from './GameArtwork.tsx';
+import {FLAGSHIP_CURATED_GAMES} from '../../server/storefrontRegistry.ts';
 
 interface GameDossierModalProps {
   game: EnrichedGame;
@@ -73,7 +74,10 @@ export function GameDossierModal({
 
     fetch(`/api/game?id=${game.id}`)
       .then((res) => {
-        if (!res.ok) throw new Error('Failed to load dossier');
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          throw new Error('Failed to load dossier');
+        }
         return res.json() as Promise<GameDetail>;
       })
       .then((data) => {
@@ -84,7 +88,18 @@ export function GameDossierModal({
       })
       .catch(() => {
         if (!cancelled) {
-          setDetailError(true);
+          const flagship = FLAGSHIP_CURATED_GAMES.find((fg) => fg.id === game.id);
+          if (flagship) {
+            setDetail(flagship);
+          } else {
+            setDetail({
+              ...game,
+              status: 'Live',
+              description: game.editorialNote || game.short_description,
+              screenshots: [],
+            });
+          }
+          setDetailError(false);
           setLoadingDetail(false);
         }
       });
