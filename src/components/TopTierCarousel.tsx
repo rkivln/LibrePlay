@@ -88,13 +88,14 @@ export function TopTierCarousel({games, gameStats, onSelectGame}: TopTierCarouse
       : isTablet
         ? 292
         : 344;
-    const cardHeight = isMobile ? 196 : isTablet ? 228 : 258;
+    const footerHeight = isMobile ? 54 : 58;
+    const cardHeight = Math.round((cardWidth * 9) / 16) + footerHeight;
     const radiusX = isMobile
       ? Math.max(96, stageWidth * 0.32)
       : isTablet
         ? stageWidth * 0.34
         : Math.min(410, stageWidth * 0.35);
-    const stageHeight = cardHeight + (isMobile ? 36 : 48);
+    const stageHeight = cardHeight + (isMobile ? 34 : 46);
 
     return {isMobile, cardWidth, cardHeight, radiusX, stageHeight};
   }, [stageWidth]);
@@ -303,13 +304,14 @@ export function TopTierCarousel({games, gameStats, onSelectGame}: TopTierCarouse
                     : 'border-[#262A34] hover:border-[#3F4656]'
                 }`}
               >
-                <div className="w-full flex-1 bg-[#1A1D24] border-b border-[#262A34] overflow-hidden pointer-events-none">
+                <div className="w-full aspect-video bg-[#0A0B0E] border-b border-[#262A34] overflow-hidden pointer-events-none shrink-0">
                   <GameArtwork
                     src={game.thumbnail}
                     fallbackSrc={game.fallbackThumbnail}
                     alt={`${game.title} top-tier artwork`}
                     title={game.title}
                     genre={game.genre}
+                    fit="contain"
                   />
                 </div>
 

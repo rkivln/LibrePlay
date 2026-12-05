@@ -64,7 +64,12 @@ export function GameDossierModal({
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [onClose]);
 
   useEffect(() => {
@@ -175,7 +180,7 @@ export function GameDossierModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-[2px] flex items-center justify-center p-0 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-[2px] flex items-start sm:items-center justify-center p-0 sm:p-6 overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dossier-title"
@@ -183,19 +188,19 @@ export function GameDossierModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-[#13151B] border border-[#262A34] rounded-sm w-full max-w-5xl sm:max-h-[92vh] overflow-y-auto shadow-2xl">
-        {/* Sticky Dossier Top Bar */}
-        <div className="sticky top-0 z-10 bg-[#13151B]/95 backdrop-blur-sm border-b border-[#262A34] px-6 py-4 flex items-center justify-between gap-4">
+      <div className="bg-[#13151B] sm:border border-[#262A34] sm:rounded-sm w-full max-w-5xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+        {/* Fixed Dossier Top Bar (always visible on mobile and desktop) */}
+        <div className="shrink-0 bg-[#13151B] border-b border-[#262A34] px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-mono uppercase tracking-widest text-[#9CA3AF] truncate">
+            <p className="text-[11px] sm:text-xs font-mono uppercase tracking-widest text-[#9CA3AF] truncate">
               Game Dossier · #{game.id} · {game.genre}
             </p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => onToggleSave(game)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
                 isSaved
                   ? 'bg-[#1A1D24] border-[#DC2626] text-[#DC2626]'
                   : 'bg-[#1A1D24] border-[#262A34] text-[#F3F4F6] hover:border-[#3F4656]'
@@ -216,32 +221,34 @@ export function GameDossierModal({
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 space-y-8">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-8 space-y-6 sm:space-y-8">
           {/* Two-Column Header Split */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 space-y-5">
-              <div className="aspect-video w-full bg-[#1A1D24] border border-[#262A34] rounded-sm overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <div className="lg:col-span-7 space-y-4 min-w-0">
+              <div className="aspect-video w-full bg-[#0A0B0E] border border-[#262A34] rounded-sm overflow-hidden">
                 <GameArtwork
                   src={activeGame.thumbnail}
                   fallbackSrc={activeGame.fallbackThumbnail}
                   alt={`${activeGame.title} artwork`}
                   title={activeGame.title}
                   genre={activeGame.genre}
+                  fit="contain"
                 />
               </div>
 
               {detail && detail.screenshots.length > 0 && (
-                <div className="grid grid-cols-3 gap-3">
+                <div className="flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0">
                   {detail.screenshots.slice(0, 3).map((shot) => (
                     <div
                       key={shot.id}
-                      className="aspect-video bg-[#1A1D24] border border-[#262A34] rounded-sm overflow-hidden"
+                      className="w-[72%] shrink-0 sm:w-auto aspect-video bg-[#0A0B0E] border border-[#262A34] rounded-sm overflow-hidden"
                     >
                       <GameArtwork
                         src={shot.image}
                         alt={`${activeGame.title} screenshot`}
                         title={activeGame.title}
                         genre={activeGame.genre}
+                        fit="contain"
                       />
                     </div>
                   ))}
@@ -249,11 +256,11 @@ export function GameDossierModal({
               )}
             </div>
 
-            <div className="lg:col-span-5 space-y-6">
+            <div className="lg:col-span-5 space-y-5 min-w-0">
               <div>
                 <h2
                   id="dossier-title"
-                  className="font-display text-3xl font-bold text-[#F3F4F6] leading-tight text-balance mb-3"
+                  className="font-display text-2xl sm:text-3xl font-bold text-[#F3F4F6] leading-tight text-balance break-words mb-2.5"
                 >
                   {activeGame.title}
                 </h2>
@@ -276,12 +283,12 @@ export function GameDossierModal({
               </div>
 
               {/* Community Score Summary */}
-              <div className="p-4 bg-[#0A0B0E] border border-[#262A34] rounded-sm flex items-center justify-between gap-4">
-                <div>
+              <div className="p-4 bg-[#0A0B0E] border border-[#262A34] rounded-sm flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-xs font-mono uppercase tracking-widest text-[#9CA3AF]">
                     Community Rating
                   </p>
-                  <div className="flex items-baseline gap-2 mt-1">
+                  <div className="flex flex-wrap items-baseline gap-2 mt-1">
                     <span className="font-mono text-2xl font-semibold tabular-nums text-[#F3F4F6]">
                       {hasCommunityRating ? stats!.averageRating.toFixed(1) : '—'}
                     </span>
@@ -292,7 +299,7 @@ export function GameDossierModal({
                     </span>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="text-xs font-mono uppercase tracking-widest text-[#9CA3AF]">
                     Editorial Ref.
                   </p>
@@ -314,13 +321,13 @@ export function GameDossierModal({
                       href={link.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`w-full px-4 py-3 flex items-center justify-between text-sm font-semibold border rounded-sm transition-colors ${
+                      className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-sm font-semibold border rounded-sm transition-colors ${
                         idx === 0
                           ? 'bg-[#DC2626] text-white border-[#DC2626] hover:bg-[#B91C1C]'
                           : 'bg-[#1A1D24] text-[#F3F4F6] border-[#262A34] hover:border-[#DC2626]'
                       }`}
                     >
-                      <span>{link.label}</span>
+                      <span className="truncate">{link.label}</span>
                       <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
                     </a>
                   ))}
@@ -346,7 +353,7 @@ export function GameDossierModal({
                   <span>Loading full catalog notes...</span>
                 </div>
               ) : (
-                <p className="text-[15px] text-[#D1D5DB] leading-relaxed max-w-prose whitespace-pre-line">
+                <p className="text-[15px] text-[#D1D5DB] leading-relaxed max-w-prose whitespace-pre-line break-words">
                   {detail?.description || game.short_description}
                 </p>
               )}
@@ -357,7 +364,7 @@ export function GameDossierModal({
               )}
             </div>
 
-            <div className="lg:col-span-5 space-y-3">
+            <div className="lg:col-span-5 space-y-3 min-w-0">
               <h3 className="font-display text-xl font-semibold text-[#F3F4F6]">
                 Minimum PC Specifications
               </h3>
@@ -366,31 +373,31 @@ export function GameDossierModal({
                   {sysReq.os && (
                     <div className="py-2.5 flex justify-between gap-4">
                       <dt className="font-mono uppercase text-[#9CA3AF] shrink-0">OS</dt>
-                      <dd className="text-right text-[#F3F4F6]">{sysReq.os}</dd>
+                      <dd className="text-right text-[#F3F4F6] min-w-0 break-words">{sysReq.os}</dd>
                     </div>
                   )}
                   {sysReq.processor && (
                     <div className="py-2.5 flex justify-between gap-4">
                       <dt className="font-mono uppercase text-[#9CA3AF] shrink-0">CPU</dt>
-                      <dd className="text-right text-[#F3F4F6]">{sysReq.processor}</dd>
+                      <dd className="text-right text-[#F3F4F6] min-w-0 break-words">{sysReq.processor}</dd>
                     </div>
                   )}
                   {sysReq.memory && (
                     <div className="py-2.5 flex justify-between gap-4">
                       <dt className="font-mono uppercase text-[#9CA3AF] shrink-0">Memory</dt>
-                      <dd className="text-right font-mono tabular-nums text-[#F3F4F6]">{sysReq.memory}</dd>
+                      <dd className="text-right font-mono tabular-nums text-[#F3F4F6] min-w-0 break-words">{sysReq.memory}</dd>
                     </div>
                   )}
                   {sysReq.graphics && (
                     <div className="py-2.5 flex justify-between gap-4">
                       <dt className="font-mono uppercase text-[#9CA3AF] shrink-0">GPU</dt>
-                      <dd className="text-right text-[#F3F4F6]">{sysReq.graphics}</dd>
+                      <dd className="text-right text-[#F3F4F6] min-w-0 break-words">{sysReq.graphics}</dd>
                     </div>
                   )}
                   {sysReq.storage && (
                     <div className="py-2.5 flex justify-between gap-4">
                       <dt className="font-mono uppercase text-[#9CA3AF] shrink-0">Storage</dt>
-                      <dd className="text-right font-mono tabular-nums text-[#F3F4F6]">{sysReq.storage}</dd>
+                      <dd className="text-right font-mono tabular-nums text-[#F3F4F6] min-w-0 break-words">{sysReq.storage}</dd>
                     </div>
                   )}
                 </dl>
@@ -544,8 +551,8 @@ export function GameDossierModal({
                 <div className="divide-y divide-[#262A34] border-t border-b border-[#262A34]">
                   {reviews.map((rev) => (
                     <div key={rev.id} className="py-4 space-y-1.5">
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-2 text-xs text-[#9CA3AF]">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#9CA3AF] min-w-0">
                           <span className="font-medium text-[#F3F4F6]">{rev.authorName}</span>
                           <span aria-hidden="true">·</span>
                           <span>{STOREFRONT_LABELS[rev.storefront] || 'Direct Download'}</span>
@@ -554,13 +561,13 @@ export function GameDossierModal({
                             {new Date(rev.updatedAtMs).toLocaleDateString()}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 font-mono text-xs tabular-nums text-[#F3F4F6]">
+                        <div className="flex items-center gap-1 font-mono text-xs tabular-nums text-[#F3F4F6] shrink-0">
                           <Star className="w-3.5 h-3.5 text-[#F59E0B] fill-[#F59E0B]" />
                           <span>{rev.rating}.0</span>
                         </div>
                       </div>
                       {rev.comment && (
-                        <p className="text-sm text-[#D1D5DB] leading-relaxed">{rev.comment}</p>
+                        <p className="text-sm text-[#D1D5DB] leading-relaxed break-words">{rev.comment}</p>
                       )}
                     </div>
                   ))}

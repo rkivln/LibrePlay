@@ -581,7 +581,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setSelectedGame(game)}
-                          className="aspect-video w-full bg-[#1A1D24] border-b border-[#262A34] overflow-hidden cursor-pointer"
+                          className="block aspect-video w-full bg-[#1A1D24] border-b border-[#262A34] overflow-hidden cursor-pointer"
                         >
                           <GameArtwork
                             src={game.thumbnail}

@@ -39,7 +39,7 @@ export function GameCard({
       <button
         type="button"
         onClick={() => onOpenDossier(game)}
-        className="relative aspect-video w-full overflow-hidden bg-[#1A1D24] border-b border-[#262A34] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#DC2626]"
+        className="block relative aspect-video w-full overflow-hidden bg-[#1A1D24] border-b border-[#262A34] text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#DC2626]"
       >
         <GameArtwork
           src={game.thumbnail}

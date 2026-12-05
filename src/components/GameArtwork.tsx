@@ -7,6 +7,7 @@ interface GameArtworkProps {
   alt: string;
   title: string;
   genre: string;
+  fit?: 'cover' | 'contain';
   className?: string;
 }
 
@@ -16,6 +17,7 @@ export function GameArtwork({
   alt,
   title,
   genre,
+  fit = 'cover',
   className = '',
 }: GameArtworkProps) {
   const [activeSrc, setActiveSrc] = useState(src);
@@ -60,7 +62,7 @@ export function GameArtwork({
       referrerPolicy="no-referrer"
       loading="lazy"
       onError={handleError}
-      className={`w-full h-full object-cover ${className}`}
+      className={`w-full h-full ${fit === 'contain' ? 'object-contain' : 'object-cover object-center'} ${className}`}
     />
   );
 }
